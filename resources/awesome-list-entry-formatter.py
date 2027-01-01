@@ -26,7 +26,7 @@ def _md_text(value: str) -> str:
 
 # Shields.io endpoints, in display order. (key, alt-text, url-template)
 _BADGE_SPECS: list[tuple[str, str, str]] = [
-    ("created", "created", "https://img.shields.io/github/created-at/{owner}/{repo}"),
+    ("created", "created", "https://img.shields.io/github/created-at/{owner}/{repo}?label=created+on"),
     ("last_commit", "last-commit", "https://img.shields.io/github/last-commit/{owner}/{repo}"),
     ("license", "license", "https://img.shields.io/github/license/{owner}/{repo}"),
     ("stars", "stars", "https://img.shields.io/github/stars/{owner}/{repo}"),
@@ -68,7 +68,10 @@ def generate_shields_badges(owner: str, repo: str) -> dict[str, str]:
     badges: dict[str, str] = {}
     for key, alt, url_tmpl in _BADGE_SPECS:
         url = url_tmpl.format(owner=owner, repo=repo)
-        badges[key] = f'<img src="{url}?{_BADGE_STYLE}" alt="{alt}">'
+        # A template may already carry query params (e.g. the created badge's
+        # label override), so join the shared style with ? or & accordingly.
+        sep = "&" if "?" in url else "?"
+        badges[key] = f'<img src="{url}{sep}{_BADGE_STYLE}" alt="{alt}">'
     return badges
 
 
@@ -106,7 +109,7 @@ def format_entry(row: dict[str, str]) -> str:
 
     badges = generate_shields_badges(*parsed)
     # Badges only, no prose labels: each shields badge already renders its own
-    # label ("created" / "last commit" / "license" / "stars"), so a "Created:"/
+    # label ("created on" / "last commit" / "license" / "stars"), so a "Created:"/
     # "Stars:" prefix just duplicates it. Join with two non-breaking spaces for a
     # small margin between badges — GitHub's markdown sanitizer strips inline
     # `style`, so &nbsp; is the reliable way to add horizontal spacing.

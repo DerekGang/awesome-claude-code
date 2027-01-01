@@ -144,6 +144,36 @@ def test_format_entry_non_github_has_no_badge_line() -> None:
     assert out == "- [Vid](https://youtu.be/abc) by A - d"
 
 
+def test_format_entry_created_badge_uses_created_on_label() -> None:
+    row = {
+        "Display Name": "Foo",
+        "Link": "https://github.com/owner/repo",
+        "Author Name": "Bob",
+        "Author Link": "https://github.com/bob",
+        "Description": "Does things.",
+    }
+    badge_line = fmt.format_entry(row).split("\n")[1]
+    created = next(
+        badge for badge in badge_line.split("&nbsp;&nbsp;") if "created-at/" in badge
+    )
+    assert "created-at/owner/repo?label=created+on&style=flat-square" in created
+    assert created.count("?") == 1
+
+
+def test_generate_shields_badges_joins_query_params() -> None:
+    badges = fmt.generate_shields_badges("owner", "repo")
+    created = badges["created"]
+    assert "created-at/owner/repo?label=created+on&style=flat-square" in created
+    assert created.count("?") == 1
+    for key, path in (
+        ("last_commit", "last-commit"),
+        ("license", "license"),
+        ("stars", "stars"),
+    ):
+        assert f"{path}/owner/repo?style=flat-square" in badges[key]
+        assert badges[key].count("?") == 1
+
+
 def test_parse_github() -> None:
     assert fmt.parse_github("https://github.com/o/r") == ("o", "r")
     assert fmt.parse_github("https://github.com/o/r.git") == ("o", "r")
